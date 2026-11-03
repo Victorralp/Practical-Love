@@ -31,7 +31,6 @@ module.exports = {
           input: '#d9cbc8',
           ondark: '#e9dcda',
           coral: '#ff6b5e',
-          admin: '#faf7f6',
         },
         background: 'var(--background)',
         foreground: 'var(--foreground)',

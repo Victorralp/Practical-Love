@@ -139,7 +139,7 @@ export default function PrayerWallPage() {
   };
 
   return (
-    <div ref={rootRef}>
+    <div ref={rootRef} className="pl-scope">
       <section className="pl-wrap grid items-end gap-[clamp(32px,5vw,72px)] pb-[clamp(32px,5vw,56px)] pt-[clamp(48px,8vw,104px)] [grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))]">
         <div>
           <h1 data-in className="m-0 text-[clamp(56px,10vw,140px)] font-extrabold leading-[.88] tracking-[-0.055em]">

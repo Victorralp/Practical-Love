@@ -101,7 +101,7 @@ export default function DonationPage() {
   const clearToast = useCallback(() => setToast(''), []);
 
   return (
-    <div ref={rootRef}>
+    <div ref={rootRef} className="pl-scope">
       <section className="pl-wrap grid items-start gap-[clamp(40px,6vw,88px)] pb-[clamp(64px,9vw,120px)] pt-[clamp(48px,8vw,104px)] [grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr))]">
         <div>
           <h1 data-in className="m-0 text-[clamp(56px,9vw,128px)] font-extrabold leading-[.88] tracking-[-0.055em]">

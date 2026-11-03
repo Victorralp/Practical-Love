@@ -1,35 +1,45 @@
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Suspense, useEffect, type ComponentType } from 'react';
 import { Routes, Route, useLocation, useNavigate } from 'react-router-dom';
 import Header from './components/Header';
+import Hero from './components/Hero';
 import Footer from './components/Footer';
 import SiteSeo from './components/SiteSeo';
 import AdminRoute from './components/AdminRoute';
 import AdminLayout from './components/AdminLayout';
 
 // ── Lazy-loaded pages (code splitting) ──────────────────────────────
-const HomePage = lazy(() => import('./pages/HomePage'));
-const CharacteristicsPage = lazy(() => import('./pages/CharacteristicsPage'));
-const BiblePassagesPage = lazy(() => import('./pages/BiblePassagesPage'));
-const LoveInNigeriaPage = lazy(() => import('./pages/LoveInNigeriaPage'));
-const MissionVisionPage = lazy(() => import('./pages/MissionVisionPage'));
-const YellowCardPage = lazy(() => import('./pages/YellowCardPage'));
-const LoveChallengePage = lazy(() => import('./pages/LoveChallengePage'));
-const ShareTestimonyPage = lazy(() => import('./pages/ShareTestimonyPage'));
-const GrowthPage = lazy(() => import('./pages/GrowthPage'));
-const YellowCardSeriesPage = lazy(() => import('./pages/YellowCardSeriesPage'));
-const PublicationsPage = lazy(() => import('./pages/PublicationsPage'));
-const BookReaderPage = lazy(() => import('./pages/BookReaderPage'));
-const ContactPage = lazy(() => import('./pages/ContactPage'));
-const TestimoniesPage = lazy(() => import('./pages/TestimoniesPage'));
-const LegalPage = lazy(() => import('./pages/LegalPage'));
-const DonationPage = lazy(() => import('./pages/DonationPage'));
-const AboutLovePage = lazy(() => import('./pages/AboutLovePage'));
-const ResourcesPage = lazy(() => import('./pages/ResourcesPage'));
-const FamilyFirstPage = lazy(() => import('./pages/FamilyFirstPage'));
-const PrideHumilityPage = lazy(() => import('./pages/PrideHumilityPage'));
-const MessagesPage = lazy(() => import('./pages/MessagesPage'));
-const MessagePage = lazy(() => import('./pages/MessagePage'));
-const PrayerWallPage = lazy(() => import('./pages/PrayerWallPage'));
+// Public pages register their loader so they can be prefetched once the
+// browser is idle; otherwise every first click waits on a chunk download.
+const publicPageLoaders: Array<() => Promise<unknown>> = [];
+
+function publicPage<T extends ComponentType<any>>(load: () => Promise<{ default: T }>) {
+  publicPageLoaders.push(load);
+  return lazy(load);
+}
+
+const CharacteristicsPage = publicPage(() => import('./pages/CharacteristicsPage'));
+const BiblePassagesPage = publicPage(() => import('./pages/BiblePassagesPage'));
+const LoveInNigeriaPage = publicPage(() => import('./pages/LoveInNigeriaPage'));
+const MissionVisionPage = publicPage(() => import('./pages/MissionVisionPage'));
+const YellowCardPage = publicPage(() => import('./pages/YellowCardPage'));
+const LoveChallengePage = publicPage(() => import('./pages/LoveChallengePage'));
+const ShareTestimonyPage = publicPage(() => import('./pages/ShareTestimonyPage'));
+const GrowthPage = publicPage(() => import('./pages/GrowthPage'));
+const YellowCardSeriesPage = publicPage(() => import('./pages/YellowCardSeriesPage'));
+const PublicationsPage = publicPage(() => import('./pages/PublicationsPage'));
+const BookReaderPage = publicPage(() => import('./pages/BookReaderPage'));
+const ContactPage = publicPage(() => import('./pages/ContactPage'));
+const TestimoniesPage = publicPage(() => import('./pages/TestimoniesPage'));
+const PrivacyPolicyPage = publicPage(() => import('./pages/PrivacyPolicyPage'));
+const TermsOfServicePage = publicPage(() => import('./pages/TermsOfServicePage'));
+const CookiePolicyPage = publicPage(() => import('./pages/CookiePolicyPage'));
+const DonationPage = publicPage(() => import('./pages/DonationPage'));
+const PrayerWallPage = publicPage(() => import('./pages/PrayerWallPage'));
+const AboutLovePage = publicPage(() => import('./pages/AboutLovePage'));
+const ResourcesPage = publicPage(() => import('./pages/ResourcesPage'));
+const FamilyFirstPage = publicPage(() => import('./pages/FamilyFirstPage'));
+const PrideHumilityPage = publicPage(() => import('./pages/PrideHumilityPage'));
+const MessagesPage = publicPage(() => import('./pages/MessagesPage'));
 const AdminMessagesPage = lazy(() => import('./pages/AdminMessagesPage'));
 const AdminPublicationsPage = lazy(() => import('./pages/AdminPublicationsPage'));
 const AdminDashboardPage = lazy(() => import('./pages/AdminDashboardPage'));
@@ -38,18 +48,49 @@ const AdminPrayersPage = lazy(() => import('./pages/AdminPrayersPage'));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 
 // Dev-only pages — only imported during development
+const CloudinaryDemoPage = lazy(() => import('./pages/CloudinaryDemoPage'));
 
 const isDev = import.meta.env.DEV;
 
 // ── Loading fallback ────────────────────────────────────────────────
 function PageLoader() {
   return (
-    <div className="flex min-h-[50vh] items-center justify-center" role="status" aria-label="Loading">
-      <span className="animate-pulse text-[40px] leading-none text-pl-red motion-reduce:animate-none" aria-hidden="true">
-        ♥
-      </span>
+    <div className="flex min-h-[50vh] items-center justify-center">
+      <div className="h-8 w-8 animate-spin rounded-full border-4 border-orange-200 border-t-red-700" />
     </div>
   );
+}
+
+function PrefetchPages() {
+  const { pathname } = useLocation();
+  const isPublicRoute = !pathname.startsWith('/admin');
+
+  useEffect(() => {
+    if (!isPublicRoute) {
+      return;
+    }
+
+    const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+    if (connection?.saveData) {
+      return;
+    }
+
+    const prefetch = () => {
+      publicPageLoaders.forEach(load => {
+        load().catch(() => {});
+      });
+    };
+
+    if ('requestIdleCallback' in window) {
+      const id = window.requestIdleCallback(prefetch, { timeout: 4000 });
+      return () => window.cancelIdleCallback(id);
+    }
+
+    const id = setTimeout(prefetch, 2000);
+    return () => clearTimeout(id);
+  }, [isPublicRoute]);
+
+  return null;
 }
 
 function ScrollToTop() {
@@ -96,27 +137,23 @@ function AdminShortcut() {
 function AppLayout() {
   const { pathname } = useLocation();
   const isAdminRoute = pathname.startsWith('/admin');
-  // These pages bring their own minimal header (back link + progress).
-  const hasOwnHeader =
-    pathname.startsWith('/read/') ||
-    /^\/messages\/[^/]+/.test(pathname) ||
-    pathname === '/share-testimony';
+  // The book reader has its own sticky toolbar with Home/Close actions.
   const isReaderRoute = pathname.startsWith('/read/');
 
   return (
     <div className="flex flex-col min-h-screen">
       <ScrollToTop />
+      <PrefetchPages />
       <AdminShortcut />
       <SiteSeo />
-      {!isAdminRoute && !hasOwnHeader && <Header />}
+      {!isAdminRoute && !isReaderRoute && <Header />}
       <main id="main-content" className="flex-grow">
         <Suspense fallback={<PageLoader />}>
           <Routes>
-            <Route path="/" element={<HomePage />} />
+            <Route path="/" element={<Hero />} />
             <Route path="/about-love" element={<AboutLovePage />} />
             <Route path="/resources" element={<ResourcesPage />} />
             <Route path="/messages" element={<MessagesPage />} />
-            <Route path="/messages/:id" element={<MessagePage />} />
             <Route path="/prayer" element={<PrayerWallPage />} />
             <Route
               path="/admin"
@@ -183,14 +220,15 @@ function AppLayout() {
             <Route path="/read/:id" element={<BookReaderPage />} />
             <Route path="/contact" element={<ContactPage />} />
             <Route path="/testimonies" element={<TestimoniesPage />} />
-            <Route path="/privacy-policy" element={<LegalPage doc="privacy" />} />
-            <Route path="/terms-of-service" element={<LegalPage doc="terms" />} />
-            <Route path="/cookie-policy" element={<LegalPage doc="cookies" />} />
+            <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
+            <Route path="/terms-of-service" element={<TermsOfServicePage />} />
+            <Route path="/cookie-policy" element={<CookiePolicyPage />} />
             <Route path="/donate" element={<DonationPage />} />
 
             {/* Dev-only debug routes — tree-shaken out of production builds */}
             {isDev && (
               <>
+                <Route path="/cloudinary-demo" element={<CloudinaryDemoPage />} />
               </>
             )}
 
@@ -199,7 +237,7 @@ function AppLayout() {
           </Routes>
         </Suspense>
       </main>
-      {!isAdminRoute && !isReaderRoute && <Footer />}
+      {!isAdminRoute && <Footer />}
     </div>
   );
 }
