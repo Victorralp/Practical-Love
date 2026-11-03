@@ -151,7 +151,8 @@ def main():
     args += ["-filter_complex", ";".join(fc), "-map", f"[{cur_v}]", "-map", "[aout]",
              "-c:v", "libx264", "-preset", "slow", "-crf", "18", "-pix_fmt", "yuv420p",
              "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", "-t", f"{total:.3f}", out]
-    subprocess.run(args, check=True)
+    # Argument list, no shell: paths come from the person running the script.
+    subprocess.run(args, check=True)  # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit, python.lang.security.audit.dangerous-subprocess-use-tainted-env-args
     print(f"wrote {out} ({total:.1f}s)")
 
 
