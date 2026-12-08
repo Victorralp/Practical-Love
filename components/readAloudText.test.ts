@@ -1,0 +1,39 @@
+import { describe, expect, it } from 'vitest';
+import { getSpeechChunks } from './readAloudText';
+
+describe('getSpeechChunks', () => {
+  it('speaks the title first, then each paragraph separately', () => {
+    expect(getSpeechChunks('Chapter One', 'Love is patient.\n\nLove is kind.')).toEqual([
+      'Chapter One',
+      'Love is patient.',
+      'Love is kind.',
+    ]);
+  });
+
+  it('does not repeat a title that is already the first line', () => {
+    expect(getSpeechChunks('Introduction', 'INTRODUCTION\nWelcome.')).toEqual([
+      'INTRODUCTION',
+      'Welcome.',
+    ]);
+  });
+
+  it('breaks long paragraphs at sentence ends without losing words', () => {
+    const text = 'He said, “Come home.” She came at 3.30 that day. They ate together!';
+    expect(getSpeechChunks(undefined, text, 30)).toEqual([
+      'He said, “Come home.”',
+      'She came at 3.30 that day.',
+      'They ate together!',
+    ]);
+  });
+
+  it('breaks a sentence that is longer than the limit between words', () => {
+    const text = 'one two three four five six seven eight nine ten';
+    const chunks = getSpeechChunks('', text, 12);
+    expect(chunks.every(chunk => chunk.length <= 12)).toBe(true);
+    expect(chunks.join(' ')).toBe(text);
+  });
+
+  it('returns nothing for pages without words', () => {
+    expect(getSpeechChunks('', ' \n • \n')).toEqual([]);
+  });
+});
