@@ -199,7 +199,8 @@ export default function BookReaderPage() {
 
   const nextPage = () => {
     if (currentPageIndex < totalPages - 1) {
-      setCurrentPageIndex(prev => prev + 1);
+      // Not prev + 1: a click just as read-aloud turns the page must not skip one.
+      setCurrentPageIndex(currentPageIndex + 1);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   };

@@ -1,5 +1,6 @@
-// Chrome cuts off long utterances from its online voices, so text is spoken in short pieces.
-export const MAX_CHUNK_LENGTH = 220;
+// Chrome cuts off its online voices after about 15 seconds, so text is spoken in pieces short
+// enough to finish in about that time even at the slowest speed.
+export const MAX_CHUNK_LENGTH = 150;
 
 const normalize = (text: string) => text.replace(/\s+/g, ' ').trim();
 
@@ -18,8 +19,15 @@ function joinUpToLimit(parts: string[], maxLength: number): string[] {
 
 function splitParagraph(paragraph: string, maxLength: number): string[] {
   const sentences = paragraph.match(/\S.*?(?:[.!?…]["'”’)\]]*(?=\s|$)|$)/g) ?? [];
+  // Also breaks up a single word, such as a web address, that is longer than the limit.
+  const words = new RegExp(`\\S{1,${maxLength}}`, 'g');
+  const splitWords = (text: string) =>
+    text.length > maxLength ? joinUpToLimit(text.match(words) ?? [], maxLength) : [text];
+  // Long sentences break at commas and the like, where a reader would pause anyway.
+  const splitClauses = (sentence: string) =>
+    (sentence.match(/\S.*?(?:[,;:—–](?=\s|$)|$)/g) ?? []).flatMap(splitWords);
   const parts = sentences.flatMap(sentence =>
-    sentence.length > maxLength ? joinUpToLimit(sentence.split(' '), maxLength) : [sentence]
+    sentence.length > maxLength ? joinUpToLimit(splitClauses(sentence), maxLength) : [sentence]
   );
   return joinUpToLimit(parts, maxLength);
 }

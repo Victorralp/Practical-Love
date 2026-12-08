@@ -33,6 +33,21 @@ describe('getSpeechChunks', () => {
     expect(chunks.join(' ')).toBe(text);
   });
 
+  it('prefers to break a long sentence at a comma', () => {
+    expect(getSpeechChunks('', 'When they came home, they ate together.', 30)).toEqual([
+      'When they came home,',
+      'they ate together.',
+    ]);
+  });
+
+  it('breaks up a single word that is longer than the limit', () => {
+    expect(getSpeechChunks('', 'see abcdefghijklmno now', 10)).toEqual([
+      'see',
+      'abcdefghij',
+      'klmno now',
+    ]);
+  });
+
   it('returns nothing for pages without words', () => {
     expect(getSpeechChunks('', ' \n • \n')).toEqual([]);
   });

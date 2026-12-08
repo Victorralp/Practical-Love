@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import { Pause, Play, Square, Volume2 } from 'lucide-react';
 import { getSpeechChunks } from './readAloudText';
+import { rankEnglishVoices } from './readAloudVoices';
 
 interface BookReadAloudProps {
   /** Element holding the text of the current page; empty when the page has no text. */
@@ -37,6 +38,8 @@ export default function BookReadAloud({
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
   const [voiceURI, setVoiceURI] = useState('');
   const [rate, setRate] = useState(1);
+  // Until the reader chooses one, use the most natural voice the device has.
+  const voice = voices.find(option => option.voiceURI === voiceURI) ?? voices[0];
 
   const chunkIndexRef = useRef(0);
   // Bumped whenever speech is stopped or restarted, so late events from old speech are ignored.
@@ -57,7 +60,6 @@ export default function BookReadAloud({
 
     const run = runRef.current;
     const chunks = getSpeechChunks(pageTitle, contentRef.current?.innerText ?? '');
-    const voice = voices.find(option => option.voiceURI === voiceURI);
 
     const speakNextChunk = () => {
       if (chunkIndexRef.current >= chunks.length) {
@@ -118,6 +120,7 @@ export default function BookReadAloud({
   // Turning the page, by hand or at the end of a page, moves the reading to the new page.
   useEffect(() => {
     chunkIndexRef.current = 0;
+    setFailed(false);
     restartIfPlayingRef.current();
   }, [pageIndex]);
 
@@ -129,8 +132,7 @@ export default function BookReadAloud({
   useEffect(() => {
     if (!isSupported) return;
     const synth = window.speechSynthesis;
-    const updateVoices = () =>
-      setVoices(synth.getVoices().filter(voice => voice.lang.toLowerCase().startsWith('en')));
+    const updateVoices = () => setVoices(rankEnglishVoices(synth.getVoices()));
 
     updateVoices();
     // Older Safari versions have no addEventListener on speechSynthesis.
@@ -181,14 +183,13 @@ export default function BookReadAloud({
             <label className="flex items-center gap-2 text-sm font-medium text-gray-600">
               Voice
               <select
-                value={voiceURI}
+                value={voice?.voiceURI}
                 onChange={event => setVoiceURI(event.target.value)}
                 className={selectClassName}
               >
-                <option value="">Default</option>
-                {voices.map(voice => (
-                  <option key={voice.voiceURI} value={voice.voiceURI}>
-                    {voice.name}
+                {voices.map(option => (
+                  <option key={option.voiceURI} value={option.voiceURI}>
+                    {option.name}
                   </option>
                 ))}
               </select>
