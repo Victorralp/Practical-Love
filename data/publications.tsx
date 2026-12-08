@@ -923,6 +923,18 @@ export const publications: PublicationProps[] = [
     ],
   },
   {
+    id: 'practical-love',
+    title: 'Practical Love',
+    author: 'Practical Love Publications',
+    description:
+      'Small, steady ways to make people feel loved, whether you are married, dating or single. Fourteen chapters on listening, asking, repair, boundaries, family and hard seasons, with a thirty-day practice plan and discussion questions.',
+    type: 'E-Book',
+    coverImage: '/publications/covers/practical-love.jpg',
+    pdfUrl: '/publications/practical-love.pdf',
+    pageCount: 27,
+    loadPages: loadStudyEdition(() => import('./study-editions/practical-love.json')),
+  },
+  {
     id: 'raising-loving-families-in-nigeria',
     title: 'Raising Loving Families in Nigeria',
     author: 'Practical Love Publications',
