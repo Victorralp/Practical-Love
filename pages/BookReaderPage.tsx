@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useParams, Navigate, useNavigate } from 'react-router-dom';
 import {
   X,
@@ -10,6 +10,7 @@ import {
   ExternalLink,
   RotateCw,
 } from 'lucide-react';
+import BookReadAloud from '../components/BookReadAloud';
 import { publications } from '../data/publications';
 import {
   mergePublicationCatalog,
@@ -95,6 +96,7 @@ export default function BookReaderPage() {
   const [loadedPages, setLoadedPages] = useState(book?.pages ?? []);
   const [isLoadingPages, setIsLoadingPages] = useState(false);
   const [pagesFailedToLoad, setPagesFailedToLoad] = useState(false);
+  const pageTextRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -197,7 +199,8 @@ export default function BookReaderPage() {
 
   const nextPage = () => {
     if (currentPageIndex < totalPages - 1) {
-      setCurrentPageIndex(prev => prev + 1);
+      // Not prev + 1: a click just as read-aloud turns the page must not skip one.
+      setCurrentPageIndex(currentPageIndex + 1);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   };
@@ -324,6 +327,15 @@ export default function BookReaderPage() {
 
         {hasTextContent ? (
           <div className="space-y-6">
+            <BookReadAloud
+              key={book.id}
+              contentRef={pageTextRef}
+              hasNextPage={currentPageIndex < totalPages - 1}
+              onNextPage={nextPage}
+              pageIndex={currentPageIndex}
+              pageTitle={currentPage?.title}
+            />
+
             <div className="bg-white rounded-2xl shadow-xl border-2 border-orange-100 overflow-hidden">
               <div className="p-8 md:p-12 lg:p-16 min-h-[600px]">
                 <div className="mb-10 border-b border-orange-100 pb-6">
@@ -380,19 +392,21 @@ export default function BookReaderPage() {
                 ) : null}
 
                 {currentPageHasText ? (
-                  currentPageIsPlainText ? (
-                    isChapterDivider ? (
-                      <article className="mx-auto flex min-h-[260px] max-w-3xl items-center justify-center whitespace-pre-line text-center font-serif text-4xl leading-tight text-gray-800 md:text-5xl">
-                        {currentPageContent}
-                      </article>
+                  <div ref={pageTextRef}>
+                    {currentPageIsPlainText ? (
+                      isChapterDivider ? (
+                        <article className="mx-auto flex min-h-[260px] max-w-3xl items-center justify-center whitespace-pre-line text-center font-serif text-4xl leading-tight text-gray-800 md:text-5xl">
+                          {currentPageContent}
+                        </article>
+                      ) : (
+                        <article className="mx-auto max-w-3xl whitespace-pre-line font-serif text-[1.05rem] leading-8 text-gray-700">
+                          {currentPageContent}
+                        </article>
+                      )
                     ) : (
-                      <article className="mx-auto max-w-3xl whitespace-pre-line font-serif text-[1.05rem] leading-8 text-gray-700">
-                        {currentPageContent}
-                      </article>
-                    )
-                  ) : (
-                    <div className="prose prose-lg max-w-none">{currentPageContent}</div>
-                  )
+                      <div className="prose prose-lg max-w-none">{currentPageContent}</div>
+                    )}
+                  </div>
                 ) : (
                   <div className="mx-auto max-w-2xl rounded-2xl border border-orange-200 bg-orange-50 p-8 text-center">
                     <p className="text-xs font-semibold uppercase tracking-[0.3em] text-orange-600">
