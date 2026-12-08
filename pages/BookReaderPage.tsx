@@ -1,6 +1,15 @@
 import { useEffect, useState } from 'react';
 import { useParams, Navigate, useNavigate } from 'react-router-dom';
-import { X, ChevronLeft, ChevronRight, BookOpen, Home, Download, ExternalLink } from 'lucide-react';
+import {
+  X,
+  ChevronLeft,
+  ChevronRight,
+  BookOpen,
+  Home,
+  Download,
+  ExternalLink,
+  RotateCw,
+} from 'lucide-react';
 import { publications } from '../data/publications';
 import {
   mergePublicationCatalog,
@@ -85,6 +94,7 @@ export default function BookReaderPage() {
   const [currentPageIndex, setCurrentPageIndex] = useState(0);
   const [loadedPages, setLoadedPages] = useState(book?.pages ?? []);
   const [isLoadingPages, setIsLoadingPages] = useState(false);
+  const [pagesFailedToLoad, setPagesFailedToLoad] = useState(false);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -104,6 +114,7 @@ export default function BookReaderPage() {
 
   useEffect(() => {
     let cancelled = false;
+    setPagesFailedToLoad(false);
 
     if (!book) {
       setCurrentPageIndex(0);
@@ -130,6 +141,7 @@ export default function BookReaderPage() {
           console.error('Unable to load publication pages:', error);
           if (!cancelled) {
             setLoadedPages([]);
+            setPagesFailedToLoad(true);
           }
         })
         .finally(() => {
@@ -280,6 +292,33 @@ export default function BookReaderPage() {
               <Download className="w-5 h-5" />
               Download PDF
             </a>
+          </div>
+        ) : null}
+
+        {pagesFailedToLoad ? (
+          <div
+            role="alert"
+            className="mb-6 rounded-2xl border-2 border-orange-100 bg-white p-10 text-center shadow-xl"
+          >
+            <p className="text-xs font-semibold uppercase tracking-[0.3em] text-orange-600">
+              Text Edition Unavailable
+            </p>
+            <h2 className="mt-4 text-2xl font-bold text-gray-900">
+              The readable pages could not be loaded.
+            </h2>
+            <p className="mt-3 text-gray-600">
+              Check your connection and reload the page to try again.
+              {hasPdf ? ' You can also read the original PDF.' : ''}
+            </p>
+            {/* Browsers can cache a failed dynamic import, so only a full reload reliably retries it. */}
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="mt-6 inline-flex items-center justify-center gap-2 rounded-xl bg-red-600 px-6 py-3 font-bold text-white transition-all hover:bg-red-700 shadow-md"
+            >
+              <RotateCw className="w-5 h-5" />
+              Reload Page
+            </button>
           </div>
         ) : null}
 
