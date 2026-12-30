@@ -20,8 +20,11 @@ export interface PublicationProps {
   images?: string[];
   pages?: PublicationPage[];
   loadPages?: () => Promise<PublicationPage[]>;
+  /** Names of the recordings of the pages, in order, when the book has been recorded. */
+  recordings?: string[];
 }
 
+import bookRecordings from './book-recordings.json';
 import { happyHomeDigest } from './happyhome-digest';
 import { loadStudyEdition } from './study-editions';
 
@@ -933,6 +936,7 @@ export const publications: PublicationProps[] = [
     pdfUrl: '/publications/practical-love.pdf',
     pageCount: 27,
     loadPages: loadStudyEdition(() => import('./study-editions/practical-love.json')),
+    recordings: bookRecordings['practical-love'],
   },
   {
     id: 'raising-loving-families-in-nigeria',
@@ -993,6 +997,7 @@ export const publications: PublicationProps[] = [
     pdfUrl: '/publications/vision-for-churches-and-clinics.pdf',
     pageCount: 23,
     loadPages: loadStudyEdition(() => import('./study-editions/vision-for-churches-and-clinics.json')),
+    recordings: bookRecordings['vision-for-churches-and-clinics'],
   },
   {
     id: 'prescription-for-life',

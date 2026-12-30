@@ -1,21 +1,25 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import { Pause, Play, Square, Volume2 } from 'lucide-react';
+import { RECORDED_VOICES, getRecordingPath } from './readAloudRecordings';
 import { getSpeechChunks } from './readAloudText';
 import { rankEnglishVoices } from './readAloudVoices';
 
 interface BookReadAloudProps {
+  bookId: string;
   /** Element holding the text of the current page; empty when the page has no text. */
   contentRef: RefObject<HTMLElement>;
   hasNextPage: boolean;
   onNextPage: () => void;
   pageIndex: number;
   pageTitle?: string;
+  /** Names of the recordings of the pages, in order, when the book has been recorded. */
+  recordings?: string[];
 }
 
 type Status = 'idle' | 'playing' | 'paused';
 
 const SPEEDS = [0.75, 1, 1.25, 1.5, 2];
-const isSupported =
+const isSpeechSupported =
   typeof window !== 'undefined' &&
   'speechSynthesis' in window &&
   'SpeechSynthesisUtterance' in window;
@@ -25,56 +29,131 @@ const primaryButtonClassName =
 const selectClassName =
   'max-w-[14rem] rounded-lg border border-orange-200 bg-white px-3 py-2 text-sm text-gray-700';
 
-/** Reads the open page aloud with the device's own voices, then carries on to the next page. */
+/**
+ * Reads the open page aloud, then carries on to the next page. Plays the book's recordings when it
+ * has them, and otherwise, or when the reader prefers, uses the device's own voices.
+ */
 export default function BookReadAloud({
+  bookId,
   contentRef,
   hasNextPage,
   onNextPage,
   pageIndex,
   pageTitle,
+  recordings,
 }: BookReadAloudProps) {
   const [status, setStatus] = useState<Status>('idle');
   const [failed, setFailed] = useState(false);
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
-  const [voiceURI, setVoiceURI] = useState('');
+  const [voiceId, setVoiceId] = useState('');
   const [rate, setRate] = useState(1);
-  // Until the reader chooses one, use the most natural voice the device has.
-  const voice = voices.find(option => option.voiceURI === voiceURI) ?? voices[0];
+  // Until the reader chooses one, use a recorded voice or else the most natural one on the device.
+  const recordedVoices = recordings ? RECORDED_VOICES : [];
+  const chosenDeviceVoice = voices.find(option => option.voiceURI === voiceId);
+  const recordedVoice = chosenDeviceVoice
+    ? undefined
+    : (recordedVoices.find(option => option.id === voiceId) ?? recordedVoices[0]);
+  const deviceVoice = chosenDeviceVoice ?? voices[0];
 
   const chunkIndexRef = useRef(0);
-  // Bumped whenever speech is stopped or restarted, so late events from old speech are ignored.
+  // Bumped whenever reading is stopped or restarted, so late events from before are ignored.
   const runRef = useRef(0);
   // Chrome can drop the end event of an utterance that nothing references.
   const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
+  // One element plays every page, because iPhones only let an element that was started by a tap
+  // go on to play something else.
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  // How much of the page's recording has played, from 0 to 1, so that the other recorded voice can
+  // carry on from about the same place.
+  const progressRef = useRef(0);
 
   const silence = useCallback(() => {
     runRef.current += 1;
     utteranceRef.current = null;
-    window.speechSynthesis.cancel();
+    audioRef.current?.pause();
+    if (isSpeechSupported) window.speechSynthesis.cancel();
   }, []);
 
-  const speak = () => {
-    silence();
-    setFailed(false);
-    setStatus('playing');
+  // Also keeps headphone and lock screen buttons from restarting a recording that is done with.
+  const unloadRecording = useCallback(() => {
+    const audio = audioRef.current;
+    if (!audio?.hasAttribute('src')) return;
+    audio.removeAttribute('src');
+    audio.load();
+  }, []);
 
+  // Pausing speech cancels and later repeats the current piece, because speechSynthesis.pause() is
+  // unreliable on Android.
+  const pause = useCallback(() => {
+    silence();
+    setStatus(current => (current === 'playing' ? 'paused' : current));
+  }, [silence]);
+
+  const fail = (error: unknown) => {
+    console.error('Unable to read the page aloud:', error);
+    silence();
+    unloadRecording();
+    setStatus('paused');
+    setFailed(true);
+  };
+
+  const finishPage = () => {
+    chunkIndexRef.current = 0;
+    progressRef.current = 0;
+    if (hasNextPage) {
+      onNextPage();
+    } else {
+      unloadRecording();
+      setStatus('idle');
+    }
+  };
+
+  const playRecording = (src: string) => {
+    const run = runRef.current;
+    const audio = (audioRef.current ??= new Audio());
+    chunkIndexRef.current = 0;
+
+    audio.ontimeupdate = () => {
+      if (audio.duration) progressRef.current = audio.currentTime / audio.duration;
+    };
+    // Headphone and lock screen buttons can also pause and resume the recording.
+    audio.onplay = () => setStatus('playing');
+    audio.onpause = () => {
+      if (audio.paused && !audio.ended && audio.hasAttribute('src')) pause();
+    };
+    audio.onended = finishPage;
+    audio.onerror = () => {
+      if (audio.error) fail(audio.error);
+    };
+
+    if (audio.getAttribute('src') !== src) {
+      const startAt = progressRef.current;
+      audio.onloadedmetadata = () => {
+        if (startAt) audio.currentTime = startAt * audio.duration;
+      };
+      audio.src = src;
+    }
+    // Loading a recording resets the speed to the default one.
+    audio.defaultPlaybackRate = rate;
+    audio.playbackRate = rate;
+    audio.play().catch(error => {
+      if (run === runRef.current) fail(error);
+    });
+  };
+
+  const speakPage = () => {
     const run = runRef.current;
     const chunks = getSpeechChunks(pageTitle, contentRef.current?.innerText ?? '');
 
     const speakNextChunk = () => {
       if (chunkIndexRef.current >= chunks.length) {
-        chunkIndexRef.current = 0;
-        if (hasNextPage) {
-          onNextPage();
-        } else {
-          setStatus('idle');
-        }
+        finishPage();
         return;
       }
 
       const utterance = new SpeechSynthesisUtterance(chunks[chunkIndexRef.current]);
-      utterance.lang = voice?.lang ?? 'en';
-      utterance.voice = voice ?? null;
+      utterance.lang = deviceVoice?.lang ?? 'en';
+      utterance.voice = deviceVoice ?? null;
       utterance.rate = rate;
       utterance.onend = () => {
         if (run !== runRef.current) return;
@@ -82,11 +161,7 @@ export default function BookReadAloud({
         speakNextChunk();
       };
       utterance.onerror = event => {
-        if (run !== runRef.current) return;
-        console.error('Unable to read the page aloud:', event.error);
-        silence();
-        setStatus('paused');
-        setFailed(true);
+        if (run === runRef.current) fail(event.error);
       };
       utteranceRef.current = utterance;
       window.speechSynthesis.speak(utterance);
@@ -95,16 +170,24 @@ export default function BookReadAloud({
     speakNextChunk();
   };
 
-  // Pausing cancels and later repeats the current piece, because speechSynthesis.pause() is
-  // unreliable on Android.
-  const pause = useCallback(() => {
+  const play = () => {
     silence();
-    setStatus(current => (current === 'playing' ? 'paused' : current));
-  }, [silence]);
+    setFailed(false);
+    setStatus('playing');
+    if (recordings && recordedVoice) {
+      playRecording(getRecordingPath(bookId, recordedVoice.id, recordings[pageIndex]));
+    } else {
+      unloadRecording();
+      progressRef.current = 0;
+      speakPage();
+    }
+  };
 
   const stop = () => {
     silence();
+    unloadRecording();
     chunkIndexRef.current = 0;
+    progressRef.current = 0;
     setFailed(false);
     setStatus('idle');
   };
@@ -113,41 +196,56 @@ export default function BookReadAloud({
   const restartIfPlayingRef = useRef(() => {});
   useEffect(() => {
     restartIfPlayingRef.current = () => {
-      if (status === 'playing') speak();
+      if (status === 'playing') {
+        play();
+      } else {
+        unloadRecording();
+      }
     };
   });
 
   // Turning the page, by hand or at the end of a page, moves the reading to the new page.
   useEffect(() => {
     chunkIndexRef.current = 0;
+    progressRef.current = 0;
     setFailed(false);
     restartIfPlayingRef.current();
   }, [pageIndex]);
 
-  // Apply a new voice or speed straight away, from the start of the current piece.
+  // Apply a new voice or speed straight away, from the same place in a recording or from the start
+  // of the piece being spoken.
   useEffect(() => {
     restartIfPlayingRef.current();
-  }, [voiceURI, rate]);
+  }, [voiceId, rate]);
 
   useEffect(() => {
-    if (!isSupported) return;
+    if (!isSpeechSupported) return;
     const synth = window.speechSynthesis;
     const updateVoices = () => setVoices(rankEnglishVoices(synth.getVoices()));
 
     updateVoices();
     // Older Safari versions have no addEventListener on speechSynthesis.
     synth.addEventListener?.('voiceschanged', updateVoices);
-    // Speech can otherwise outlive the page it came from.
-    window.addEventListener('pagehide', pause);
+    return () => synth.removeEventListener?.('voiceschanged', updateVoices);
+  }, []);
 
+  // Speech can otherwise outlive the page it came from.
+  useEffect(() => {
+    window.addEventListener('pagehide', pause);
     return () => {
-      synth.removeEventListener?.('voiceschanged', updateVoices);
       window.removeEventListener('pagehide', pause);
       silence();
+      unloadRecording();
     };
-  }, [pause, silence]);
+  }, [pause, silence, unloadRecording]);
 
-  if (!isSupported) return null;
+  if (!isSpeechSupported && !recordings) return null;
+
+  const deviceVoiceOptions = voices.map(option => (
+    <option key={option.voiceURI} value={option.voiceURI}>
+      {option.name}
+    </option>
+  ));
 
   return (
     <section
@@ -161,7 +259,7 @@ export default function BookReadAloud({
             Pause
           </button>
         ) : (
-          <button type="button" onClick={speak} className={primaryButtonClassName}>
+          <button type="button" onClick={play} className={primaryButtonClassName}>
             {status === 'paused' ? <Play className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
             {status === 'paused' ? 'Resume' : 'Listen'}
           </button>
@@ -179,19 +277,24 @@ export default function BookReadAloud({
         ) : null}
 
         <div className="flex flex-wrap items-center gap-3 sm:ml-auto">
-          {voices.length > 1 ? (
+          {recordedVoices.length + voices.length > 1 ? (
             <label className="flex items-center gap-2 text-sm font-medium text-gray-600">
               Voice
               <select
-                value={voice?.voiceURI}
-                onChange={event => setVoiceURI(event.target.value)}
+                value={recordedVoice?.id ?? deviceVoice?.voiceURI}
+                onChange={event => setVoiceId(event.target.value)}
                 className={selectClassName}
               >
-                {voices.map(option => (
-                  <option key={option.voiceURI} value={option.voiceURI}>
+                {recordedVoices.map(option => (
+                  <option key={option.id} value={option.id}>
                     {option.name}
                   </option>
                 ))}
+                {recordedVoices.length && voices.length ? (
+                  <optgroup label="Voices on this device">{deviceVoiceOptions}</optgroup>
+                ) : (
+                  deviceVoiceOptions
+                )}
               </select>
             </label>
           ) : null}

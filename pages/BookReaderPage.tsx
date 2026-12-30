@@ -329,11 +329,13 @@ export default function BookReaderPage() {
           <div className="space-y-6">
             <BookReadAloud
               key={book.id}
+              bookId={book.id}
               contentRef={pageTextRef}
               hasNextPage={currentPageIndex < totalPages - 1}
               onNextPage={nextPage}
               pageIndex={currentPageIndex}
               pageTitle={currentPage?.title}
+              recordings={book.recordings}
             />
 
             <div className="bg-white rounded-2xl shadow-xl border-2 border-orange-100 overflow-hidden">
