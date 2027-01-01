@@ -923,6 +923,30 @@ export const publications: PublicationProps[] = [
     ],
   },
   {
+    id: 'the-abc-of-a-healthy-family',
+    title: 'The ABC of a Healthy Family',
+    author: 'Practical Love Publications',
+    description:
+      'A study edition, with explanations, of Rev. Dr. Moses Aderemi Akanbi Owoeye’s handwritten teaching on the family: one definition and twelve statements, with discussion questions, LoveCard practice and a twelve-week plan.',
+    type: 'E-Book',
+    coverImage: '/publications/covers/the-abc-of-a-healthy-family.jpg',
+    pdfUrl: '/publications/the-abc-of-a-healthy-family.pdf',
+    pageCount: 25,
+    loadPages: loadStudyEdition(() => import('./study-editions/the-abc-of-a-healthy-family.json')),
+  },
+  {
+    id: 'the-role-of-the-husband',
+    title: 'The Role of the Husband',
+    author: 'Practical Love Publications',
+    description:
+      'A Bible study on the husband as leader, lover, protector and provider, with Jesus as the pattern. Includes discussion questions, a word to wives and young men, and four weeks of practice.',
+    type: 'E-Book',
+    coverImage: '/publications/covers/the-role-of-the-husband.jpg',
+    pdfUrl: '/publications/the-role-of-the-husband.pdf',
+    pageCount: 19,
+    loadPages: loadStudyEdition(() => import('./study-editions/the-role-of-the-husband.json')),
+  },
+  {
     id: 'practical-love',
     title: 'Practical Love',
     author: 'Practical Love Publications',

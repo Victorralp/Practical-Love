@@ -172,7 +172,8 @@ def block_flowables(block):
     if kind == "scripture":
         return [p(markup(block["text"]), "Scripture"), p(markup(block["ref"]), "ScriptureRef")]
     if kind == "original":
-        label = '<font name="Helvetica-Bold" size="8" color="#9a6b1f">FROM THE ORIGINAL LEAFLET</font>'
+        source = markup(block.get("label", "From the original leaflet").upper())
+        label = f'<font name="Helvetica-Bold" size="8" color="#9a6b1f">{source}</font>'
         return [p(f"{label}<br/>{markup(block['text'])}", "Original")]
     if kind == "callout":
         return [p(markup(block["text"]), "Callout")]

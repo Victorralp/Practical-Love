@@ -5,7 +5,8 @@ import type { PublicationPage } from './publications';
 // scripts/generate-study-editions.py, which builds the matching PDFs.
 
 type StudyBlock =
-  | { type: 'h' | 'p' | 'callout' | 'original'; text: string }
+  | { type: 'h' | 'p' | 'callout'; text: string }
+  | { type: 'original'; text: string; label?: string }
   | { type: 'scripture'; text: string; ref: string }
   | { type: 'list'; ordered?: boolean; items: string[] };
 
@@ -50,7 +51,7 @@ function Block({ block }: { block: StudyBlock }) {
       return (
         <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5">
           <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-amber-700">
-            From the original leaflet
+            {block.label ?? 'From the original leaflet'}
           </p>
           <p className="whitespace-pre-line">{inline(block.text)}</p>
         </div>
