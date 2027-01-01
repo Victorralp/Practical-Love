@@ -20,8 +20,8 @@ export interface PublicationProps {
   images?: string[];
   pages?: PublicationPage[];
   loadPages?: () => Promise<PublicationPage[]>;
-  /** Names of the recordings of the pages, in order, when the book has been recorded. */
-  recordings?: string[];
+  /** Names of the recordings of the pages when the book has been recorded, null for empty pages. */
+  recordings?: (string | null)[];
 }
 
 import bookRecordings from './book-recordings.json';
@@ -40,6 +40,7 @@ export const publications: PublicationProps[] = [
     type: 'Book',
     coverImage: '/publications/covers/love-nigerians.jpg',
     pdfUrl: '/publications/love-nigerians-or-live-on-curses.pdf',
+    recordings: bookRecordings['love-nigerians'],
     pages: [
       {
         content: (
@@ -406,6 +407,7 @@ export const publications: PublicationProps[] = [
       'Discover the solution to division and the path to national blessing through the practical application of love in America.',
     type: 'Book',
     coverImage: '/publications/covers/love-americans.jpg',
+    recordings: bookRecordings['love-americans'],
     pages: [
       {
         content: (
@@ -773,6 +775,7 @@ export const publications: PublicationProps[] = [
     coverImage: '/publications/covers/how-to-avoid-evil-system.jpg',
     pageCount: 6,
     pdfUrl: '/publications/how-to-avoid-evil-system.pdf',
+    recordings: bookRecordings['how-to-avoid-evil-system'],
     pages: [
       {
         title: 'How to Avoid Evil System',
@@ -949,6 +952,7 @@ export const publications: PublicationProps[] = [
     pdfUrl: '/publications/raising-loving-families-in-nigeria.pdf',
     pageCount: 40,
     loadPages: loadStudyEdition(() => import('./study-editions/raising-loving-families-in-nigeria.json')),
+    recordings: bookRecordings['raising-loving-families-in-nigeria'],
   },
   {
     id: 'five-global-evil-giants',
@@ -961,6 +965,7 @@ export const publications: PublicationProps[] = [
     pdfUrl: '/publications/five-global-evil-giants.pdf',
     pageCount: 31,
     loadPages: loadStudyEdition(() => import('./study-editions/five-global-evil-giants.json')),
+    recordings: bookRecordings['five-global-evil-giants'],
   },
   {
     id: 'love-at-home',
@@ -973,6 +978,7 @@ export const publications: PublicationProps[] = [
     pdfUrl: '/publications/love-at-home.pdf',
     pageCount: 40,
     loadPages: loadStudyEdition(() => import('./study-editions/love-at-home.json')),
+    recordings: bookRecordings['love-at-home'],
   },
   {
     id: 'eradicating-poverty-in-ijesha-land',
@@ -985,6 +991,7 @@ export const publications: PublicationProps[] = [
     pdfUrl: '/publications/eradicating-poverty-in-ijesha-land.pdf',
     pageCount: 28,
     loadPages: loadStudyEdition(() => import('./study-editions/eradicating-poverty-in-ijesha-land.json')),
+    recordings: bookRecordings['eradicating-poverty-in-ijesha-land'],
   },
   {
     id: 'vision-for-churches-and-clinics',
@@ -1010,6 +1017,7 @@ export const publications: PublicationProps[] = [
     pdfUrl: '/publications/prescription-for-life.pdf',
     pageCount: 23,
     loadPages: loadStudyEdition(() => import('./study-editions/prescription-for-life.json')),
+    recordings: bookRecordings['prescription-for-life'],
   },
   {
     id: 'medicine-without-medication',
@@ -1022,6 +1030,7 @@ export const publications: PublicationProps[] = [
     pageCount: 95,
     loadPages: async () =>
       (await import('./medicine-without-medication-pages.json')).default as PublicationPage[],
+    recordings: bookRecordings['medicine-without-medication'],
     pdfUrl: '/publications/medicine-without-medication.pdf',
   },
   {
@@ -1033,6 +1042,7 @@ export const publications: PublicationProps[] = [
     type: 'E-Book',
     coverImage: '/publications/covers/benefits-of-moringa.jpg',
     pdfUrl: '/publications/benefits-of-moringa.pdf',
+    recordings: bookRecordings['benefits-of-moringa'],
     pages: [
       {
         title: 'Cover',

@@ -1,4 +1,5 @@
 import { BookOpen, Heart, Home, Sparkles, Users } from 'lucide-react';
+import bookRecordings from './book-recordings.json';
 import type { PublicationProps } from './publications';
 
 const coverImage =
@@ -107,6 +108,7 @@ export const agapeLoveBook: PublicationProps = {
     'A 12-page readable booklet built from the Agape Love sheet, expanded into a clearer study-and-practice guide.',
   type: 'E-Book',
   coverImage,
+  recordings: bookRecordings['seven-characteristics-of-agape-love'],
   pages: [
     {
       title: 'Seven Characteristics of Agape Love',

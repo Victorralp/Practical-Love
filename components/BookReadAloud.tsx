@@ -12,8 +12,8 @@ interface BookReadAloudProps {
   onNextPage: () => void;
   pageIndex: number;
   pageTitle?: string;
-  /** Names of the recordings of the pages, in order, when the book has been recorded. */
-  recordings?: string[];
+  /** Names of the recordings of the pages when the book has been recorded, null for empty pages. */
+  recordings?: (string | null)[];
 }
 
 type Status = 'idle' | 'playing' | 'paused';
@@ -175,7 +175,12 @@ export default function BookReadAloud({
     setFailed(false);
     setStatus('playing');
     if (recordings && recordedVoice) {
-      playRecording(getRecordingPath(bookId, recordedVoice.id, recordings[pageIndex]));
+      const recording = recordings[pageIndex];
+      if (recording) {
+        playRecording(getRecordingPath(bookId, recordedVoice.id, recording));
+      } else {
+        finishPage();
+      }
     } else {
       unloadRecording();
       progressRef.current = 0;
