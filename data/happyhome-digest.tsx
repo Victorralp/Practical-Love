@@ -1,4 +1,5 @@
 import { Users, Star, AlertTriangle, Shield, Crown } from 'lucide-react';
+import bookRecordings from './book-recordings.json';
 import { PublicationProps } from './publications';
 
 export const happyHomeDigest: PublicationProps = {
@@ -16,6 +17,7 @@ export const happyHomeDigest: PublicationProps = {
     'https://images.unsplash.com/photo-1523240795612-9a054b0db644?q=80&w=1000&auto=format&fit=crop',
     'https://images.unsplash.com/photo-1519689680058-324335c77eba?q=80&w=1000&auto=format&fit=crop',
   ],
+  recordings: bookRecordings['happy-home-digest-vol-1-no-4'],
   pages: [
     {
       content: (
