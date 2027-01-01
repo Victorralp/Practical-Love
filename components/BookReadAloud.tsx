@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import { Pause, Play, Square, Volume2 } from 'lucide-react';
 import { RECORDED_VOICES, getRecordingPath } from './readAloudRecordings';
-import { getSpeechChunks } from './readAloudText';
+import { getSpeechChunks, getStallTimeout } from './readAloudText';
 import { rankEnglishVoices } from './readAloudVoices';
 
 interface BookReadAloudProps {
@@ -60,6 +60,9 @@ export default function BookReadAloud({
   const runRef = useRef(0);
   // Chrome can drop the end event of an utterance that nothing references.
   const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
+  // Some browsers stop speaking without an end or error event, which would leave the reading stuck.
+  const stallTimerRef = useRef<number>();
+  const stallCountRef = useRef(0);
   // One element plays every page, because iPhones only let an element that was started by a tap
   // go on to play something else.
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -70,6 +73,7 @@ export default function BookReadAloud({
   const silence = useCallback(() => {
     runRef.current += 1;
     utteranceRef.current = null;
+    window.clearTimeout(stallTimerRef.current);
     audioRef.current?.pause();
     if (isSpeechSupported) window.speechSynthesis.cancel();
   }, []);
@@ -151,12 +155,40 @@ export default function BookReadAloud({
         return;
       }
 
-      const utterance = new SpeechSynthesisUtterance(chunks[chunkIndexRef.current]);
+      const chunk = chunks[chunkIndexRef.current];
+      const utterance = new SpeechSynthesisUtterance(chunk);
+      let started = false;
+      const watchForStall = () => {
+        window.clearTimeout(stallTimerRef.current);
+        stallTimerRef.current = window.setTimeout(
+          () => {
+            stallCountRef.current += 1;
+            if (stallCountRef.current > 1) {
+              fail('the voice stopped responding');
+              return;
+            }
+            // Carry on after a piece that was begun, and try one that never began again.
+            if (started) chunkIndexRef.current += 1;
+            silence();
+            speakPage();
+          },
+          getStallTimeout(chunk, rate)
+        );
+      };
+      const noteProgress = () => {
+        if (run !== runRef.current) return;
+        started = true;
+        watchForStall();
+      };
       utterance.lang = deviceVoice?.lang ?? 'en';
       utterance.voice = deviceVoice ?? null;
       utterance.rate = rate;
+      utterance.onstart = noteProgress;
+      utterance.onboundary = noteProgress;
       utterance.onend = () => {
         if (run !== runRef.current) return;
+        window.clearTimeout(stallTimerRef.current);
+        stallCountRef.current = 0;
         chunkIndexRef.current += 1;
         speakNextChunk();
       };
@@ -164,6 +196,7 @@ export default function BookReadAloud({
         if (run === runRef.current) fail(event.error);
       };
       utteranceRef.current = utterance;
+      watchForStall();
       window.speechSynthesis.speak(utterance);
     };
 
@@ -172,6 +205,7 @@ export default function BookReadAloud({
 
   const play = () => {
     silence();
+    stallCountRef.current = 0;
     setFailed(false);
     setStatus('playing');
     if (recordings && recordedVoice) {

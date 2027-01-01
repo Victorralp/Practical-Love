@@ -334,7 +334,10 @@ export default function BookReaderPage() {
               hasNextPage={currentPageIndex < totalPages - 1}
               onNextPage={nextPage}
               pageIndex={currentPageIndex}
-              pageTitle={currentPage?.title}
+              pageTitle={
+                currentPage?.title ||
+                (currentPageHasText ? `Page ${currentSourcePageNumber}` : undefined)
+              }
               recordings={book.recordings}
             />
 

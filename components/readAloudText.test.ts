@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { getSpeechChunks } from './readAloudText';
+import { MAX_CHUNK_LENGTH, getSpeechChunks, getStallTimeout } from './readAloudText';
+
+describe('getStallTimeout', () => {
+  it('leaves a slow voice at least twice the time it needs at every speed', () => {
+    for (const rate of [0.75, 1, 1.25, 1.5, 2]) {
+      const slowSpeech = (MAX_CHUNK_LENGTH / (10 * rate)) * 1000;
+      expect(getStallTimeout('a'.repeat(MAX_CHUNK_LENGTH), rate)).toBeGreaterThan(2 * slowSpeech);
+    }
+  });
+});
 
 describe('getSpeechChunks', () => {
   it('speaks the title first, then each paragraph separately', () => {

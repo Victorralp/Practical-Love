@@ -2,6 +2,13 @@
 // enough to finish in about that time even at the slowest speed.
 export const MAX_CHUNK_LENGTH = 150;
 
+/**
+ * How long, in milliseconds, a voice may go without any sign of progress on `text` before it counts
+ * as stuck. Voices say about 15 characters a second, so even a slow one that is late to start fits.
+ */
+export const getStallTimeout = (text: string, rate: number) =>
+  10_000 + (text.length / 5 / rate) * 1000;
+
 const normalize = (text: string) => text.replace(/\s+/g, ' ').trim();
 
 function joinUpToLimit(parts: string[], maxLength: number): string[] {
